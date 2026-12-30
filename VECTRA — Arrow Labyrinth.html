@@ -1,0 +1,2729 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="ink">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>VECTRA — Arrow Labyrinth</title>
+  <style>
+    /* =========================================================================
+       THEME DESIGN TOKENS (5 Architectural Themes — Zero External Dependencies)
+       ========================================================================= */
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    /* 1. PURE INK (Default — Crisp White Architectural Maze + Deep Navy Ink) */
+    [data-theme="ink"] {
+      --bg-app: #ffffff;
+      --bg-surface: rgba(255, 255, 255, 0.90);
+      --bg-surface-solid: #ffffff;
+      --bg-elevated: #f3f4f6;
+      --border-subtle: rgba(20, 27, 56, 0.10);
+      --border-strong: rgba(20, 27, 56, 0.20);
+      --text-primary: #141b38;
+      --text-secondary: #525b76;
+      --text-muted: #94a3b8;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.11);
+      --heart: #ff3b30;
+      --success: #059669;
+      --gold: #d97706;
+      --shadow-float: 0 8px 26px -6px rgba(20, 27, 56, 0.12), 0 2px 6px rgba(20, 27, 56, 0.05);
+    }
+
+    /* 2. OBSIDIAN NEON */
+    [data-theme="obsidian"] {
+      --bg-app: #0b0f19;
+      --bg-surface: rgba(17, 24, 39, 0.88);
+      --bg-surface-solid: #111827;
+      --bg-elevated: #1e293b;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.30);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --heart: #fb7185;
+      --success: #34d399;
+      --gold: #fbbf24;
+      --shadow-float: 0 12px 32px -6px rgba(0, 0, 0, 0.65);
+    }
+
+    /* 3. BLUEPRINT CAD */
+    [data-theme="blueprint"] {
+      --bg-app: #0e3b75;
+      --bg-surface: rgba(11, 47, 94, 0.90);
+      --bg-surface-solid: #0b2f5e;
+      --bg-elevated: #14498c;
+      --border-subtle: rgba(255, 255, 255, 0.18);
+      --border-strong: rgba(255, 255, 255, 0.34);
+      --text-primary: #ffffff;
+      --text-secondary: #bfdbfe;
+      --text-muted: #60a5fa;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.22);
+      --heart: #ff6b6b;
+      --success: #4ade80;
+      --gold: #fde047;
+      --shadow-float: 0 12px 30px -6px rgba(4, 20, 45, 0.55);
+    }
+
+    /* 4. WARM STUDIO */
+    [data-theme="studio"] {
+      --bg-app: #f6f2e9;
+      --bg-surface: rgba(252, 250, 245, 0.92);
+      --bg-surface-solid: #fcfaf5;
+      --bg-elevated: #eae3d5;
+      --border-subtle: rgba(36, 28, 24, 0.10);
+      --border-strong: rgba(36, 28, 24, 0.22);
+      --text-primary: #241c18;
+      --text-secondary: #685c54;
+      --text-muted: #a3978e;
+      --accent: #b45309;
+      --accent-soft: rgba(180, 83, 9, 0.13);
+      --heart: #dc2626;
+      --success: #3f6212;
+      --gold: #ca8a04;
+      --shadow-float: 0 8px 24px -6px rgba(36, 28, 24, 0.14);
+    }
+
+    /* 5. SYNTHWAVE DARK */
+    [data-theme="synth"] {
+      --bg-app: #110b1f;
+      --bg-surface: rgba(26, 16, 48, 0.90);
+      --bg-surface-solid: #1a1030;
+      --bg-elevated: #29194a;
+      --border-subtle: rgba(236, 72, 153, 0.24);
+      --border-strong: rgba(34, 211, 238, 0.36);
+      --text-primary: #fdf4ff;
+      --text-secondary: #d8b4fe;
+      --text-muted: #9333ea;
+      --accent: #ec4899;
+      --accent-soft: rgba(236, 72, 153, 0.20);
+      --heart: #ff2a85;
+      --success: #a3e635;
+      --gold: #facc15;
+      --shadow-float: 0 12px 32px -6px rgba(0, 0, 0, 0.72);
+    }
+
+    /* =========================================================================
+       RESET & FULL-BLEED LAYOUT
+       ========================================================================= */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+      z-index: 1;
+    }
+    #game-canvas:active { cursor: grabbing; }
+
+    /* =========================================================================
+       TOP HUD (Clean 2-Row Frosted Architecture)
+       ========================================================================= */
+    #hud-top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      padding: calc(8px + var(--safe-top)) 12px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      pointer-events: none;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow-float);
+      position: relative;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+
+    .badge-dot {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 99px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.62rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .title-pill {
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow-float);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      transition: transform 0.1s ease;
+    }
+    .title-pill:active { transform: scale(0.96); }
+
+    .info-pill {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 99px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow-float);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+    }
+
+    .diff-pill {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 99px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow-float);
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .hearts-pill {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 99px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow-float);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .heart-svg {
+      width: 20px;
+      height: 20px;
+      color: var(--heart);
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+    .heart-svg.lost {
+      opacity: 0.20;
+      transform: scale(0.76);
+      filter: grayscale(1);
+    }
+
+    /* =========================================================================
+       FLOATING BOTTOM ACTION BAR
+       ========================================================================= */
+    #bottom-dock {
+      position: fixed;
+      bottom: calc(12px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: var(--shadow-float);
+    }
+
+    .dock-btn {
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+    .dock-btn:active { transform: scale(0.92); }
+    .dock-btn:hover { background: var(--bg-elevated); }
+    .dock-btn.icon-only { width: 38px; padding: 0; }
+    .dock-btn.active { background: var(--accent); color: #fff; }
+    .dock-btn.hint-btn { background: var(--accent-soft); color: var(--accent); }
+    .dock-div { width: 1px; height: 20px; background: var(--border-subtle); margin: 0 2px; }
+
+    /* =========================================================================
+       MODALS & SHEETS
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(11, 15, 25, 0.52);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(14px + var(--safe-top)) 14px calc(14px + var(--safe-bottom));
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 430px;
+      max-height: 86dvh;
+      background: var(--bg-surface-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: 24px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+      transform: translateY(12px) scale(0.97);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+    .modal-backdrop.open .modal-sheet { transform: translateY(0) scale(1); }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+    .modal-title { font-size: 1.12rem; font-weight: 800; }
+    .modal-body {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-right: 2px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      height: 44px;
+      border-radius: 13px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-primary:active { transform: scale(0.97); }
+
+    .btn-secondary {
+      width: 100%;
+      height: 42px;
+      border-radius: 13px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-secondary:active { transform: scale(0.97); }
+
+    /* Mode Cards & Tabs */
+    .mode-grid { display: flex; flex-direction: column; gap: 8px; }
+    .mode-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 13px;
+      border-radius: 16px;
+      border: 1.5px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      text-align: left;
+      cursor: pointer;
+    }
+    .mode-card:active { transform: scale(0.98); }
+    .mode-card.featured { border-color: var(--accent); background: var(--accent-soft); }
+    .mode-ico {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+      font-size: 1.1rem;
+    }
+    .mode-name { font-size: 0.94rem; font-weight: 800; }
+    .mode-desc { font-size: 0.75rem; color: var(--text-secondary); margin-top: 2px; line-height: 1.25; }
+
+    .jump-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .jump-chip {
+      padding: 10px 10px;
+      border-radius: 13px;
+      border: 1.5px solid var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-align: center;
+      cursor: pointer;
+    }
+    .jump-chip:active { transform: scale(0.97); }
+
+    /* Level Grid */
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+    }
+    .lvl-btn {
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .lvl-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .lvl-stars { font-size: 0.56rem; color: var(--gold); letter-spacing: 0.5px; }
+    .lvl-diff { font-size: 0.52rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; }
+
+    /* Settings & Zen Form Controls */
+    .setting-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+    .theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .theme-chip {
+      padding: 8px 10px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+    }
+    .theme-chip.active { border-color: var(--accent); background: var(--accent-soft); }
+    .swatch { width: 15px; height: 15px; border-radius: 50%; border: 1px solid rgba(128,128,128,0.4); flex-shrink: 0; }
+
+    .seg-group {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 11px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+    .seg-btn {
+      padding: 7px 5px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .seg-btn.active { background: var(--accent); color: #fff; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: 11px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .switch {
+      width: 40px;
+      height: 22px;
+      border-radius: 99px;
+      background: var(--text-muted);
+      position: relative;
+      transition: background 0.2s ease;
+    }
+    .switch::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s ease;
+    }
+    .toggle-row.on .switch { background: var(--success); }
+    .toggle-row.on .switch::after { transform: translateX(18px); }
+
+    .custom-select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 11px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    /* Challenges & Stats */
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 13px;
+      padding: 9px 6px;
+      text-align: center;
+    }
+    .stat-num { font-size: 1.08rem; font-weight: 800; font-family: var(--font-mono); }
+    .stat-lbl { font-size: 0.64rem; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); margin-top: 2px; }
+
+    .ach-card {
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .ach-card.done { border-color: var(--success); }
+    .ach-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ach-title { font-size: 0.85rem; font-weight: 800; }
+    .ach-desc { font-size: 0.74rem; color: var(--text-secondary); }
+    .prog-track { height: 5px; border-radius: 99px; background: var(--border-subtle); overflow: hidden; }
+    .prog-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+
+    /* Toast */
+    #toast-wrap {
+      position: fixed;
+      top: calc(12px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 95;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      width: min(92vw, 350px);
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--bg-surface-solid);
+      border: 1.5px solid var(--success);
+      border-radius: 13px;
+      padding: 9px 13px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.28);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: toastIn 0.25s ease, toastOut 0.25s ease 2.7s forwards;
+    }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateY(-8px); } }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="toast-wrap"></div>
+
+  <!-- ==================== TOP HUD ==================== -->
+  <header id="hud-top">
+    <div class="hud-row">
+      <button class="icon-btn" id="btn-drawer" aria-label="Modes & Levels">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="15" y2="17"/></svg>
+      </button>
+
+      <button class="title-pill" id="btn-title" title="Open Level & Mode Selector">
+        <span id="hud-title">Level 1</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+
+      <div class="hud-group">
+        <button class="icon-btn" id="btn-challenges" aria-label="Challenges">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          <span class="badge-dot" id="hud-ach-badge">0</span>
+        </button>
+        <button class="icon-btn" id="btn-settings" aria-label="Settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="hud-row">
+      <div class="info-pill" id="hud-remain">↗ 0</div>
+      <div class="hearts-pill" id="hud-center"></div>
+      <button class="diff-pill" id="hud-diff" title="Switch Level / Difficulty">Easy</button>
+    </div>
+  </header>
+
+  <!-- ==================== BOTTOM ACTION BAR ==================== -->
+  <nav id="bottom-dock" aria-label="Controls">
+    <button class="dock-btn icon-only" id="btn-zout" title="Zoom Out" aria-label="Zoom Out">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+    <button class="dock-btn" id="btn-fit" title="Toggle Fit / Readable Zoom">Fit</button>
+    <button class="dock-btn icon-only" id="btn-zin" title="Zoom In" aria-label="Zoom In">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+    <div class="dock-div"></div>
+    <button class="dock-btn icon-only" id="btn-peek" title="Sightline Peek" aria-label="Sightline Peek">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+    </button>
+    <button class="dock-btn hint-btn" id="btn-hint" title="Smart Hint">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+      <span>Hint</span>
+    </button>
+    <button class="dock-btn icon-only" id="btn-restart" title="Restart Board" aria-label="Restart">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+    </button>
+  </nav>
+
+  <!-- ==================== MODES & LEVELS HUB MODAL ==================== -->
+  <div id="modal-hub" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">VECTRA — Modes &amp; Levels</div>
+        <button class="icon-btn" data-close="modal-hub" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="seg-group">
+          <button class="seg-btn active" data-hub-tab="levels">Levels (1–50)</button>
+          <button class="seg-btn" data-hub-tab="modes">Game Modes</button>
+          <button class="seg-btn" data-hub-tab="custom">Custom Lab</button>
+        </div>
+
+        <!-- TAB 1: LEVELS -->
+        <div id="tab-levels" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="jump-row">
+            <button class="jump-chip" id="btn-jump-20">⚡ Level 20 (Hard · 70+)</button>
+            <button class="jump-chip" id="btn-jump-30">🔥 Level 30 (Expert · 100+)</button>
+          </div>
+          <div class="level-grid" id="level-grid"></div>
+        </div>
+
+        <!-- TAB 2: GAME MODES -->
+        <div id="tab-modes" class="mode-grid" style="display:none;">
+          <button class="mode-card featured" data-start-mode="campaign">
+            <div class="mode-ico" style="background:#2563eb;">▶</div>
+            <div>
+              <div class="mode-name">Campaign (Levels 1–50)</div>
+              <div class="mode-desc">Easy to Master (150+ arrows), silhouettes &amp; 3-star mastery.</div>
+            </div>
+          </button>
+          <button class="mode-card" data-start-mode="daily">
+            <div class="mode-ico" style="background:#e11d48;">📅</div>
+            <div>
+              <div class="mode-name">Daily Labyrinth <span id="hub-daily-tag" style="font-size:0.72rem;color:var(--accent);"></span></div>
+              <div class="mode-desc">Date-seeded 18×24 Hard maze (~70 arrows). Streak: <b id="hub-streak">0</b> 🔥</div>
+            </div>
+          </button>
+          <button class="mode-card" data-start-mode="rush">
+            <div class="mode-ico" style="background:#d97706;">⚡</div>
+            <div>
+              <div class="mode-name">Rush Arcade (90s)</div>
+              <div class="mode-desc">+1.2s per arrow, up to ×5 combo, +20s per board. Best: <b id="hub-rush-best">0</b></div>
+            </div>
+          </button>
+          <button class="mode-card" id="btn-open-custom-tab">
+            <div class="mode-ico" style="background:#059669;">∞</div>
+            <div>
+              <div class="mode-name">Custom / Zen Lab</div>
+              <div class="mode-desc">Pick size (up to 26×32 Colossal), shape, coil style &amp; hearts.</div>
+            </div>
+          </button>
+        </div>
+
+        <!-- TAB 3: CUSTOM / ZEN LAB -->
+        <div id="tab-custom" style="display:none;flex-direction:column;gap:10px;">
+          <div>
+            <div class="setting-label">Grid Size</div>
+            <select class="custom-select" id="cust-size">
+              <option value="10x14">Compact (10×14 · ~25 arrows)</option>
+              <option value="14x18">Classic (14×18 · ~45 arrows)</option>
+              <option value="18x24" selected>Hard (18×24 · ~70 arrows)</option>
+              <option value="22x28">Expert (22×28 · ~100+ arrows)</option>
+              <option value="26x32">Colossal (26×32 · ~140+ arrows)</option>
+            </select>
+          </div>
+          <div>
+            <div class="setting-label">Board Shape</div>
+            <select class="custom-select" id="cust-shape">
+              <option value="full" selected>Full Labyrinth</option>
+              <option value="diamond">Diamond</option>
+              <option value="heart">Heart</option>
+              <option value="ring">Hollow Ring</option>
+              <option value="cross">Cross</option>
+              <option value="towers">Twin Towers</option>
+              <option value="hexagon">Hexagon</option>
+              <option value="star">Star</option>
+            </select>
+          </div>
+          <div>
+            <div class="setting-label">Coil Style</div>
+            <select class="custom-select" id="cust-coil">
+              <option value="labyrinth" selected>Labyrinth Long Snakes</option>
+              <option value="balanced">Balanced Mix</option>
+              <option value="swarm">Dense Swarm</option>
+            </select>
+          </div>
+          <div>
+            <div class="setting-label">Hearts Mode</div>
+            <select class="custom-select" id="cust-hearts">
+              <option value="0" selected>Unlimited Zen (∞)</option>
+              <option value="3">3 Hearts Standard</option>
+              <option value="1">1 Heart Hardcore</option>
+            </select>
+          </div>
+          <button class="btn-primary" id="btn-launch-custom">Generate Custom Labyrinth</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
+  <div id="modal-settings" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">Settings</div>
+        <button class="icon-btn" data-close="modal-settings" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <div class="setting-label">Visual Theme</div>
+          <div class="theme-grid">
+            <button class="theme-chip" data-set-theme="ink"><span class="swatch" style="background:linear-gradient(135deg,#141b38,#ffffff)"></span>Pure Ink</button>
+            <button class="theme-chip" data-set-theme="obsidian"><span class="swatch" style="background:linear-gradient(135deg,#38bdf8,#0b0f19)"></span>Obsidian Neon</button>
+            <button class="theme-chip" data-set-theme="blueprint"><span class="swatch" style="background:linear-gradient(135deg,#ffffff,#0e3b75)"></span>Blueprint CAD</button>
+            <button class="theme-chip" data-set-theme="studio"><span class="swatch" style="background:linear-gradient(135deg,#241c18,#f6f2e9)"></span>Warm Studio</button>
+            <button class="theme-chip" data-set-theme="synth" style="grid-column:span 2;"><span class="swatch" style="background:linear-gradient(135deg,#ec4899,#110b1f)"></span>Synthwave Dark</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="setting-label">Color Mode</div>
+          <div class="seg-group">
+            <button class="seg-btn" data-set-colormode="ink">Classic Ink</button>
+            <button class="seg-btn" data-set-colormode="spectrum">Spectrum</button>
+            <button class="seg-btn" data-set-colormode="length">Length Tone</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="setting-label">Line Style</div>
+          <div class="seg-group">
+            <button class="seg-btn" data-set-linestyle="sharp">Sharp Technical</button>
+            <button class="seg-btn" data-set-linestyle="smooth">Smooth Coil</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="setting-label">Animation Speed</div>
+          <div class="seg-group">
+            <button class="seg-btn" data-set-speed="normal">Normal</button>
+            <button class="seg-btn" data-set-speed="fast">Fast</button>
+            <button class="seg-btn" data-set-speed="instant">Instant</button>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          <div class="toggle-row" id="tog-dots"><span>Subtle Alignment Dots</span><div class="switch"></div></div>
+          <div class="toggle-row" id="tog-blocker"><span>Blocker Flash on Bump</span><div class="switch"></div></div>
+          <div class="toggle-row" id="tog-sound"><span>Sound Effects</span><div class="switch"></div></div>
+          <div class="toggle-row" id="tog-haptics"><span>Haptic Feedback</span><div class="switch"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CHALLENGES MODAL ==================== -->
+  <div id="modal-challenges" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">Challenges</div>
+        <button class="icon-btn" data-close="modal-challenges" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body" id="challenges-list"></div>
+    </div>
+  </div>
+
+  <!-- ==================== RESULT / OUT OF HEARTS MODAL ==================== -->
+  <div id="modal-result" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div style="text-align:center;padding:2px 0 10px;">
+        <div id="res-stars" style="font-size:2rem;color:var(--gold);letter-spacing:5px;margin-bottom:4px;">★★★</div>
+        <div class="modal-title" id="res-title">Labyrinth Cleared!</div>
+        <div style="font-size:0.8rem;color:var(--text-secondary);margin-top:3px;" id="res-sub"></div>
+      </div>
+      <div class="stats-row" id="res-stats" style="margin-bottom:13px;"></div>
+      <div style="display:flex;flex-direction:column;gap:8px;" id="res-actions"></div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       VECTRA — HIGH-COMPLEXITY ARCHITECTURAL ARROW LABYRINTH ENGINE
+       ========================================================================= */
+    (() => {
+      'use strict';
+
+      /* -----------------------------------------------------------------------
+         1. THEMES & PALETTES
+         ----------------------------------------------------------------------- */
+      const THEMES = {
+        ink: {
+          bg: '#ffffff',
+          dot: 'rgba(20, 27, 56, 0.14)',
+          gridLine: null,
+          mono: '#141b38',
+          spectrum: ['#1d4ed8', '#dc2626', '#047857', '#b45309', '#6d28d9', '#0e7490', '#be185d'],
+          toneShort: '#475569',
+          toneMid: '#1e293b',
+          toneLong: '#0f172a',
+          hint: '#f59e0b',
+          danger: '#ff3b30',
+          glow: false
+        },
+        obsidian: {
+          bg: '#0b0f19',
+          dot: 'rgba(148, 163, 184, 0.18)',
+          gridLine: null,
+          mono: '#e2f1ff',
+          spectrum: ['#38bdf8', '#c084fc', '#34d399', '#fbbf24', '#fb7185', '#60a5fa', '#2dd4bf'],
+          toneShort: '#94a3b8',
+          toneMid: '#cbd5e1',
+          toneLong: '#38bdf8',
+          hint: '#fbbf24',
+          danger: '#fb7185',
+          glow: true
+        },
+        blueprint: {
+          bg: '#0e3b75',
+          dot: 'rgba(255, 255, 255, 0.22)',
+          gridLine: 'rgba(255, 255, 255, 0.08)',
+          mono: '#ffffff',
+          spectrum: ['#ffffff', '#93c5fd', '#fde047', '#86efac', '#fca5a5', '#c4b5fd', '#67e8f9'],
+          toneShort: '#bfdbfe',
+          toneMid: '#e0f2fe',
+          toneLong: '#ffffff',
+          hint: '#fde047',
+          danger: '#ff6b6b',
+          glow: false
+        },
+        studio: {
+          bg: '#f6f2e9',
+          dot: 'rgba(36, 28, 24, 0.16)',
+          gridLine: null,
+          mono: '#241c18',
+          spectrum: ['#b45309', '#3f6212', '#9f1239', '#1e40af', '#6b21a8', '#0f766e', '#7c2d12'],
+          toneShort: '#78716c',
+          toneMid: '#44403c',
+          toneLong: '#1c1917',
+          hint: '#d97706',
+          danger: '#dc2626',
+          glow: false
+        },
+        synth: {
+          bg: '#110b1f',
+          dot: 'rgba(216, 180, 254, 0.18)',
+          gridLine: 'rgba(236, 72, 153, 0.06)',
+          mono: '#f5d0fe',
+          spectrum: ['#ec4899', '#22d3ee', '#a3e635', '#facc15', '#c084fc', '#fb923c', '#38bdf8'],
+          toneShort: '#c084fc',
+          toneMid: '#ec4899',
+          toneLong: '#22d3ee',
+          hint: '#facc15',
+          danger: '#ff2a85',
+          glow: true
+        }
+      };
+
+      /* -----------------------------------------------------------------------
+         2. DETERMINISTIC PRNG & HELPERS
+         ----------------------------------------------------------------------- */
+      function hashSeed(str) {
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      }
+
+      function mulberry32(a) {
+        return function () {
+          let t = (a += 0x6D2B79F5);
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function getTodayKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      /* -----------------------------------------------------------------------
+         3. PERSISTENT SAVE STATE
+         ----------------------------------------------------------------------- */
+      const SAVE_KEY = 'vectra_labyrinth_v3';
+      const DEFAULT_SAVE = {
+        settings: {
+          theme: 'ink',
+          colorMode: 'ink',      // 'ink' | 'spectrum' | 'length'
+          lineStyle: 'sharp',    // 'sharp' | 'smooth'
+          speed: 'normal',       // 'normal' | 'fast' | 'instant'
+          dots: false,
+          blockerFlash: true,
+          sound: true,
+          haptics: true
+        },
+        campaign: {
+          currentLevel: 1,
+          stars: {}
+        },
+        daily: {
+          streak: 0,
+          history: {}
+        },
+        rush: {
+          bestScore: 0
+        },
+        stats: {
+          boardsCleared: 0,
+          hard70Cleared: false,
+          untouchable50: false,
+          maxConsecutive: 0,
+          rapidWeaver: false,
+          colossus100: false,
+          shapesCleared: []
+        },
+        unlockedChallenges: {}
+      };
+
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) return structuredClone(DEFAULT_SAVE);
+          const p = JSON.parse(raw);
+          return {
+            ...DEFAULT_SAVE,
+            ...p,
+            settings: { ...DEFAULT_SAVE.settings, ...(p.settings || {}) },
+            campaign: { ...DEFAULT_SAVE.campaign, ...(p.campaign || {}) },
+            daily: { ...DEFAULT_SAVE.daily, ...(p.daily || {}) },
+            rush: { ...DEFAULT_SAVE.rush, ...(p.rush || {}) },
+            stats: { ...DEFAULT_SAVE.stats, ...(p.stats || {}) },
+            unlockedChallenges: { ...(p.unlockedChallenges || {}) }
+          };
+        } catch {
+          return structuredClone(DEFAULT_SAVE);
+        }
+      }
+
+      const save = loadSave();
+      function persist() {
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
+      }
+
+      /* -----------------------------------------------------------------------
+         4. WEB AUDIO SYNTHESIZER & HAPTICS
+         ----------------------------------------------------------------------- */
+      const AudioFX = (() => {
+        let ctx = null;
+        const NOTES = [329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.5];
+
+        function getCtx() {
+          if (!save.settings.sound) return null;
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            ctx = new AC();
+          }
+          if (ctx.state === 'suspended') ctx.resume();
+          return ctx;
+        }
+
+        function playRelease(combo) {
+          const c = getCtx();
+          if (!c) return;
+          const now = c.currentTime;
+          const f = NOTES[Math.min(combo, NOTES.length - 1)];
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now);
+          osc.frequency.exponentialRampToValueAtTime(f * 1.18, now + 0.09);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.12, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        }
+
+        function playBump() {
+          const c = getCtx();
+          if (!c) return;
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(135, now);
+          osc.frequency.exponentialRampToValueAtTime(48, now + 0.13);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        }
+
+        function playVictory() {
+          const c = getCtx();
+          if (!c) return;
+          const now = c.currentTime;
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, now + i * 0.07);
+            gain.gain.setValueAtTime(0.11, now + i * 0.07);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.38);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(now + i * 0.07);
+            osc.stop(now + i * 0.07 + 0.4);
+          });
+        }
+
+        function playClick() {
+          const c = getCtx();
+          if (!c) return;
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(620, now);
+          gain.gain.setValueAtTime(0.03, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.035);
+        }
+
+        return { playRelease, playBump, playVictory, playClick };
+      })();
+
+      function haptic(p) {
+        if (!save.settings.haptics) return;
+        try { if (navigator.vibrate) navigator.vibrate(p); } catch {}
+      }
+
+      /* -----------------------------------------------------------------------
+         5. BOARD SILHOUETTE MASKS
+         ----------------------------------------------------------------------- */
+      const DIR_DR = [-1, 0, 1, 0]; // 0:U, 1:R, 2:D, 3:L
+      const DIR_DC = [0, 1, 0, -1];
+
+      function buildMask(W, H, shape) {
+        const mask = new Uint8Array(W * H);
+        const mx = (W - 1) / 2;
+        const my = (H - 1) / 2;
+
+        for (let r = 0; r < H; r++) {
+          for (let c = 0; c < W; c++) {
+            const idx = r * W + c;
+            const nx = (c - mx) / (W / 2);
+            const ny = (r - my) / (H / 2);
+            let ok = true;
+
+            if (shape === 'diamond') {
+              ok = Math.abs(nx) + Math.abs(ny) <= 1.06;
+            } else if (shape === 'heart') {
+              const x = nx * 1.25;
+              const y = -ny * 1.25 + 0.14;
+              ok = Math.pow(x * x + y * y - 1, 3) - x * x * y * y * y <= 0.16;
+            } else if (shape === 'ring') {
+              const d = Math.max(Math.abs(nx), Math.abs(ny));
+              ok = d >= 0.42;
+            } else if (shape === 'cross') {
+              ok = Math.abs(nx) <= 0.45 || Math.abs(ny) <= 0.45;
+            } else if (shape === 'towers') {
+              ok = !(Math.abs(nx) < 0.22 && Math.abs(ny) < 0.72);
+            } else if (shape === 'hexagon') {
+              ok = Math.abs(nx) <= 0.92 && (Math.abs(nx) * 0.5 + Math.abs(ny) * 0.88 <= 0.95);
+            } else if (shape === 'star') {
+              const a = Math.atan2(ny, nx);
+              const rad = Math.hypot(nx, ny);
+              const lim = 0.76 + 0.28 * Math.cos(5 * a - Math.PI / 2);
+              ok = rad <= lim;
+            }
+            mask[idx] = ok ? 1 : 0;
+          }
+        }
+        return mask;
+      }
+
+      /* -----------------------------------------------------------------------
+         6. INCREMENTAL ACYCLIC SPACE-FILLING SNAKE GENERATOR (EXACT DAG THEOREM)
+         ----------------------------------------------------------------------- */
+      function generateCandidate(W, H, shape, coilStyle, rng) {
+        const N = W * H;
+        const mask = buildMask(W, H, shape);
+        let maskCount = 0;
+        for (let i = 0; i < N; i++) if (mask[i]) maskCount++;
+
+        const occ = new Int32Array(N).fill(-1);
+        const rayOwners = Array.from({ length: N }, () => []);
+        const outEdges = []; // outEdges[id] = Set of arrow IDs blocking `id`
+        const arrows = [];
+
+        const selfRayStamp = new Int32Array(N);
+        const bodyStamp = new Int32Array(N);
+        let reachStamp = new Int32Array(512);
+        let curSelfStamp = 1;
+        let curBodyStamp = 1;
+        let curReachStamp = 1;
+        const bfsQueue = new Int32Array(512);
+
+        function ensureReachCap(cap) {
+          if (cap >= reachStamp.length) {
+            const next = new Int32Array(reachStamp.length * 2);
+            next.set(reachStamp);
+            reachStamp = next;
+          }
+        }
+
+        function computeReach(B) {
+          curReachStamp++;
+          ensureReachCap(arrows.length + 4);
+          let head = 0, tail = 0;
+          for (const b of B) {
+            if (reachStamp[b] !== curReachStamp) {
+              reachStamp[b] = curReachStamp;
+              bfsQueue[tail++] = b;
+            }
+          }
+          while (head < tail) {
+            const u = bfsQueue[head++];
+            const edges = outEdges[u];
+            if (!edges) continue;
+            for (const v of edges) {
+              if (reachStamp[v] !== curReachStamp) {
+                reachStamp[v] = curReachStamp;
+                bfsQueue[tail++] = v;
+              }
+            }
+          }
+        }
+
+        function isAllowed(idx) {
+          if (!mask[idx] || occ[idx] !== -1 || selfRayStamp[idx] === curSelfStamp) return false;
+          const owners = rayOwners[idx];
+          for (let i = 0; i < owners.length; i++) {
+            if (reachStamp[owners[i]] === curReachStamp) return false;
+          }
+          return true;
+        }
+
+        function countAllowedNeighbors(idx) {
+          const r = (idx / W) | 0;
+          const c = idx % W;
+          let deg = 0;
+          for (let d = 0; d < 4; d++) {
+            const nr = r + DIR_DR[d], nc = c + DIR_DC[d];
+            if (nr >= 0 && nr < H && nc >= 0 && nc < W) {
+              const ni = nr * W + nc;
+              if (bodyStamp[ni] !== curBodyStamp && isAllowed(ni)) deg++;
+            }
+          }
+          return deg;
+        }
+
+        function pickTargetLen(phase) {
+          const u = rng();
+          if (phase === 2) return 2 + Math.floor(rng() * 7);
+          if (coilStyle === 'swarm') {
+            if (u < 0.15) return 9 + Math.floor(rng() * 6);
+            if (u < 0.65) return 4 + Math.floor(rng() * 5);
+            return 2 + Math.floor(rng() * 3);
+          }
+          if (coilStyle === 'balanced') {
+            if (u < 0.25) return 10 + Math.floor(rng() * 10);
+            if (u < 0.72) return 5 + Math.floor(rng() * 6);
+            return 2 + Math.floor(rng() * 3);
+          }
+          // Default 'labyrinth': heavy-tailed dramatic long snakes + medium + pocket fills
+          if (u < 0.34) return 12 + Math.floor(rng() * 15); // 12–26 cells!
+          if (u < 0.76) return 5 + Math.floor(rng() * 7);   // 5–11 cells
+          return 2 + Math.floor(rng() * 3);                 // 2–4 cells
+        }
+
+        function tryPlaceArrow(hIdx, dir, phase) {
+          const hr = (hIdx / W) | 0;
+          const hc = hIdx % W;
+          const nr = hr - DIR_DR[dir];
+          const nc = hc - DIR_DC[dir];
+          if (nr < 0 || nr >= H || nc < 0 || nc >= W) return false;
+          const neckIdx = nr * W + nc;
+          if (!mask[hIdx] || occ[hIdx] !== -1 || !mask[neckIdx] || occ[neckIdx] !== -1) return false;
+
+          // 1. Trace head ray & collect blockers B
+          curSelfStamp++;
+          const B = new Set();
+          const rayCells = [];
+          let rr = hr + DIR_DR[dir], rc = hc + DIR_DC[dir];
+          while (rr >= 0 && rr < H && rc >= 0 && rc < W) {
+            const ri = rr * W + rc;
+            selfRayStamp[ri] = curSelfStamp;
+            rayCells.push(ri);
+            if (occ[ri] !== -1) B.add(occ[ri]);
+            rr += DIR_DR[dir];
+            rc += DIR_DC[dir];
+          }
+
+          // 2. Compute Reach(B)
+          computeReach(B);
+
+          // 3. Check both head and neck are mathematically safe
+          if (!isAllowed(hIdx) || !isAllowed(neckIdx)) return false;
+
+          // 4. Architectural Snake-Walk from neck
+          curBodyStamp++;
+          bodyStamp[hIdx] = curBodyStamp;
+          bodyStamp[neckIdx] = curBodyStamp;
+          const walk = [hIdx, neckIdx];
+
+          const targetLen = pickTargetLen(phase);
+          let curIdx = neckIdx;
+          let prevDir = (dir + 2) & 3; // direction walked from head -> neck
+          let runLen = 1;
+
+          while (walk.length < targetLen) {
+            const cr = (curIdx / W) | 0;
+            const cc = curIdx % W;
+            let bestNext = -1;
+            let bestDir = -1;
+            let bestScore = -1e9;
+
+            for (let d = 0; d < 4; d++) {
+              const tr = cr + DIR_DR[d], tc = cc + DIR_DC[d];
+              if (tr < 0 || tr >= H || tc < 0 || tc >= W) continue;
+              const ti = tr * W + tc;
+              if (bodyStamp[ti] === curBodyStamp || !isAllowed(ti)) continue;
+
+              // Warnsdorff tight-packing: hug walls & existing arrows!
+              const deg = countAllowedNeighbors(ti);
+              let score = (4 - deg) * 4.2 + rng() * 1.6;
+              if (deg === 0 && walk.length < targetLen - 1) score -= 2.0; // avoid premature dead-end unless needed
+              if (deg === 1) score += 3.2;
+
+              // Turn & Run-Length Dynamics (crisp 2–5 cell straight runs + 90° turns)
+              const isStraight = (d === prevDir);
+              if (isStraight) {
+                if (runLen < 2) score += 3.0;
+                else if (runLen <= 4) score += 0.6;
+                else score -= (runLen - 3) * 1.4;
+              } else {
+                if (runLen >= 2) score += 2.6;
+                else score -= 1.2;
+              }
+
+              // Bonus for crossing existing rays (creates deep interlocking)
+              score += Math.min(3, rayOwners[ti].length) * 1.1;
+
+              if (score > bestScore) {
+                bestScore = score;
+                bestNext = ti;
+                bestDir = d;
+              }
+            }
+
+            if (bestNext === -1) break;
+            bodyStamp[bestNext] = curBodyStamp;
+            walk.push(bestNext);
+            if (bestDir === prevDir) runLen++;
+            else { prevDir = bestDir; runLen = 1; }
+            curIdx = bestNext;
+          }
+
+          // 5. Commit arrow
+          const id = arrows.length;
+          const cells = walk.reverse(); // [tail, ..., neck, head]
+          outEdges.push(new Set(B));
+          for (let i = 0; i < cells.length; i++) {
+            const ci = cells[i];
+            occ[ci] = id;
+            const owners = rayOwners[ci];
+            for (let k = 0; k < owners.length; k++) {
+              outEdges[owners[k]].add(id);
+            }
+          }
+          for (let i = 0; i < rayCells.length; i++) {
+            rayOwners[rayCells[i]].push(id);
+          }
+
+          arrows.push({
+            id,
+            cells, // flat indices [tail ... head]
+            dir,
+            colorIndex: 0
+          });
+          return true;
+        }
+
+        // Build shuffled cell order for Phase 1
+        const allCells = [];
+        for (let i = 0; i < N; i++) if (mask[i]) allCells.push(i);
+
+        // Phase 1: Interlocking Snake Placement
+        let fails = 0;
+        const maxFails = Math.min(360, N);
+        while (fails < maxFails) {
+          // Sample a few empty cells and pick an interlocking head+dir
+          let placed = false;
+          for (let tries = 0; tries < 10; tries++) {
+            const hIdx = allCells[Math.floor(rng() * allCells.length)];
+            if (occ[hIdx] !== -1) continue;
+
+            // Evaluate 4 directions, preferring ones that point into existing arrows (~65%) or across rays
+            const dirs = [0, 1, 2, 3];
+            for (let i = 3; i > 0; i--) {
+              const j = Math.floor(rng() * (i + 1));
+              [dirs[i], dirs[j]] = [dirs[j], dirs[i]];
+            }
+            // Sort by interlocking preference if arrows already exist
+            if (arrows.length > 2 && rng() < 0.65) {
+              dirs.sort((a, b) => {
+                const hr = (hIdx / W) | 0, hc = hIdx % W;
+                const ra = hr + DIR_DR[a], ca = hc + DIR_DC[a];
+                const rb = hr + DIR_DR[b], cb = hc + DIR_DC[b];
+                const sa = (ra >= 0 && ra < H && ca >= 0 && ca < W && occ[ra * W + ca] !== -1) ? 1 : 0;
+                const sb = (rb >= 0 && rb < H && cb >= 0 && cb < W && occ[rb * W + cb] !== -1) ? 1 : 0;
+                return sb - sa;
+              });
+            }
+
+            for (const d of dirs) {
+              if (tryPlaceArrow(hIdx, d, 1)) { placed = true; break; }
+            }
+            if (placed) break;
+          }
+          if (placed) fails = 0;
+          else fails++;
+        }
+
+        // Phase 2: Pocket Fill Sweep
+        for (let i = 0; i < allCells.length; i++) {
+          const idx = allCells[i];
+          if (occ[idx] !== -1) continue;
+          const startD = Math.floor(rng() * 4);
+          for (let k = 0; k < 4; k++) {
+            if (tryPlaceArrow(idx, (startD + k) & 3, 2)) break;
+          }
+        }
+
+        // Phase 3: DAG-Safe Tail Absorber (eliminate remaining 1-cell gaps)
+        for (let pass = 0; pass < 2; pass++) {
+          for (let i = 0; i < allCells.length; i++) {
+            const c = allCells[i];
+            if (occ[c] !== -1) continue;
+            const cr = (c / W) | 0, cc = c % W;
+            for (let d = 0; d < 4; d++) {
+              const nr = cr + DIR_DR[d], nc = cc + DIR_DC[d];
+              if (nr < 0 || nr >= H || nc < 0 || nc >= W) continue;
+              const ni = nr * W + nc;
+              const eid = occ[ni];
+              if (eid === -1) continue;
+              const E = arrows[eid];
+              if (E.cells[0] !== ni) continue; // must be adjacent to E's tail
+
+              // Check c is not on E's own head ray
+              const owners = rayOwners[c];
+              if (owners.includes(eid)) continue;
+
+              // Check rayOwners[c] ∩ Reach({E}) === ∅
+              computeReach([eid]);
+              let safe = true;
+              for (let k = 0; k < owners.length; k++) {
+                if (reachStamp[owners[k]] === curReachStamp) { safe = false; break; }
+              }
+              if (!safe) continue;
+
+              // Absorb cell into E's tail!
+              E.cells.unshift(c);
+              occ[c] = eid;
+              for (let k = 0; k < owners.length; k++) {
+                outEdges[owners[k]].add(eid);
+              }
+              break;
+            }
+          }
+        }
+
+        // Phase 4: Exact Topological Peel Verification + Graph Coloring for Spectrum Mode
+        const inRem = new Uint8Array(arrows.length).fill(1);
+        const simOcc = new Int32Array(occ);
+        let remaining = arrows.length;
+        let waves = 0;
+
+        while (remaining > 0) {
+          const freeWave = [];
+          for (let i = 0; i < arrows.length; i++) {
+            if (!inRem[i]) continue;
+            const a = arrows[i];
+            const head = a.cells[a.cells.length - 1];
+            let r = ((head / W) | 0) + DIR_DR[a.dir];
+            let c = (head % W) + DIR_DC[a.dir];
+            let blocked = false;
+            while (r >= 0 && r < H && c >= 0 && c < W) {
+              if (simOcc[r * W + c] !== -1) { blocked = true; break; }
+              r += DIR_DR[a.dir];
+              c += DIR_DC[a.dir];
+            }
+            if (!blocked) freeWave.push(i);
+          }
+          if (freeWave.length === 0) return { solvable: false, score: -1 };
+          waves++;
+          for (const id of freeWave) {
+            inRem[id] = 0;
+            remaining--;
+            for (const ci of arrows[id].cells) simOcc[ci] = -1;
+          }
+        }
+
+        // Greedy graph coloring so neighboring arrows get distinct Spectrum colors
+        const usedCols = new Uint8Array(7);
+        for (let i = 0; i < arrows.length; i++) {
+          usedCols.fill(0);
+          for (const ci of arrows[i].cells) {
+            const r = (ci / W) | 0, c = ci % W;
+            for (let d = 0; d < 4; d++) {
+              const nr = r + DIR_DR[d], nc = c + DIR_DC[d];
+              if (nr >= 0 && nr < H && nc >= 0 && nc < W) {
+                const nid = occ[nr * W + nc];
+                if (nid >= 0 && nid < i) usedCols[arrows[nid].colorIndex] = 1;
+              }
+            }
+          }
+          let chosen = i % 7;
+          for (let k = 0; k < 7; k++) {
+            const tryC = (i + k) % 7;
+            if (!usedCols[tryC]) { chosen = tryC; break; }
+          }
+          arrows[i].colorIndex = chosen;
+        }
+
+        let filled = 0;
+        for (const a of arrows) filled += a.cells.length;
+        const density = maskCount > 0 ? filled / maskCount : 0;
+
+        return {
+          W,
+          H,
+          shape,
+          mask,
+          arrows,
+          solvable: true,
+          density,
+          waves,
+          score: density * 140 + waves * 4.5 + arrows.length * 0.25
+        };
+      }
+
+      function generateLabyrinth({ W, H, shape, coilStyle, seed }) {
+        const rng = mulberry32(hashSeed(String(seed)));
+        const tries = W >= 16 ? 3 : 2;
+        let best = null;
+        for (let i = 0; i < tries; i++) {
+          const cand = generateCandidate(W, H, shape, coilStyle, rng);
+          if (cand.solvable && (!best || cand.score > best.score)) best = cand;
+        }
+        return best || generateCandidate(W, H, 'full', 'labyrinth', rng);
+      }
+
+      /* -----------------------------------------------------------------------
+         7. 50-LEVEL CAMPAIGN CONFIGURATION
+         ----------------------------------------------------------------------- */
+      const SPECIAL_SHAPES = ['diamond', 'heart', 'ring', 'cross', 'hexagon', 'star', 'towers'];
+
+      function getCampaignConfig(level) {
+        let W, H, diff, coilStyle = 'labyrinth';
+        if (level <= 5) {
+          W = 11 + Math.floor((level - 1) / 2);
+          H = 14 + Math.floor((level - 1) / 2);
+          diff = 'Easy';
+        } else if (level <= 14) {
+          const t = (level - 6) / 8;
+          W = Math.round(14 + t * 2);
+          H = Math.round(18 + t * 3);
+          diff = 'Medium';
+        } else if (level <= 25) {
+          // Level 20 is specifically 18x24 (~70 arrows) Hard!
+          if (level === 20) { W = 18; H = 24; }
+          else {
+            const t = (level - 15) / 10;
+            W = Math.round(17 + t * 2);
+            H = Math.round(22 + t * 3);
+          }
+          diff = 'Hard';
+        } else if (level <= 38) {
+          const t = (level - 26) / 12;
+          W = Math.round(20 + t * 2);
+          H = Math.round(26 + t * 3);
+          diff = 'Expert';
+        } else {
+          const t = (level - 39) / 11;
+          W = Math.round(23 + t * 3);
+          H = Math.round(30 + t * 3);
+          diff = 'Master';
+        }
+
+        // Classic Full Rectangles on most levels, shaped silhouettes on milestone levels (5, 10, 15, 25, 35, 45)
+        let shape = 'full';
+        if (level % 5 === 0 && level !== 20) {
+          shape = SPECIAL_SHAPES[Math.floor(level / 5) % SPECIAL_SHAPES.length];
+        }
+
+        return { W, H, shape, coilStyle, diff, seed: `vectra-v3-lvl-${level}` };
+      }
+
+      /* -----------------------------------------------------------------------
+         8. 8 TRACKABLE CHALLENGES
+         ----------------------------------------------------------------------- */
+      const CHALLENGES = [
+        { id: 'first', title: 'First Escape', desc: 'Clear any labyrinth.', target: 1, get: () => save.stats.boardsCleared },
+        { id: 'lvl20', title: 'Level 20 Master', desc: 'Clear a 70+ arrow Hard board.', target: 1, get: () => save.stats.hard70Cleared ? 1 : 0 },
+        { id: 'untouch', title: 'Untouchable', desc: 'Clear a 50+ arrow board with 3 hearts & 0 hints.', target: 1, get: () => save.stats.untouchable50 ? 1 : 0 },
+        { id: 'chain', title: 'Chain Reaction', desc: 'Release 15 arrows consecutively without error.', target: 15, get: () => save.stats.maxConsecutive },
+        { id: 'weaver', title: 'Rapid Weaver', desc: 'Release 10 arrows in under 6 seconds.', target: 1, get: () => save.stats.rapidWeaver ? 1 : 0 },
+        { id: 'colossus', title: 'Colossus Tamer', desc: 'Clear a 100+ arrow Expert/Master board.', target: 1, get: () => save.stats.colossus100 ? 1 : 0 },
+        { id: 'daily', title: 'Daily Regular', desc: 'Complete a Daily Labyrinth.', target: 1, get: () => Object.keys(save.daily.history).length },
+        { id: 'arch', title: 'Architect', desc: 'Clear 3 different custom board shapes.', target: 3, get: () => save.stats.shapesCleared.length }
+      ];
+
+      function showToast(title, sub) {
+        const wrap = document.getElementById('toast-wrap');
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.innerHTML = `<span style="font-size:1.2rem;">🏆</span><div><div style="font-weight:800;font-size:0.83rem;">${title}</div><div style="font-size:0.72rem;color:var(--text-secondary);">${sub}</div></div>`;
+        wrap.appendChild(el);
+        setTimeout(() => el.remove(), 3000);
+      }
+
+      function checkChallenges() {
+        let changed = false;
+        for (const ch of CHALLENGES) {
+          if (save.unlockedChallenges[ch.id]) continue;
+          if (ch.get() >= ch.target) {
+            save.unlockedChallenges[ch.id] = true;
+            changed = true;
+            showToast(`Unlocked: ${ch.title}`, ch.desc);
+          }
+        }
+        document.getElementById('hud-ach-badge').textContent = Object.keys(save.unlockedChallenges).length;
+        if (changed) persist();
+      }
+
+      /* -----------------------------------------------------------------------
+         9. GAME STATE, CAMERA & SMOOTH INTERPOLATION
+         ----------------------------------------------------------------------- */
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const state = {
+        mode: 'campaign',
+        level: save.campaign.currentLevel || 1,
+        diffLabel: 'Easy',
+        W: 11,
+        H: 14,
+        shape: 'full',
+        mask: null,
+        arrows: [],
+        occ: null,
+        totalArrows: 0,
+        clearedArrows: 0,
+        maxHearts: 3,
+        hearts: 3,
+        mistakes: 0,
+        usedHint: false,
+        consecutive: 0,
+        releaseTimes: [],
+        score: 0,
+        rushTime: 90,
+        rushTimer: null,
+        rushBoards: 0,
+        startTime: 0,
+        isOver: false,
+        hintId: null,
+        peekMode: false,
+        rings: [],
+        confetti: []
+      };
+
+      const cam = {
+        scale: 1,
+        targetScale: 1,
+        panX: 0,
+        panY: 0,
+        targetPanX: 0,
+        targetPanY: 0,
+        fitScale: 1,
+        readableScale: 1,
+        isFitted: true,
+        vw: 0,
+        vh: 0,
+        baseCell: 28,
+        centerY: 0
+      };
+
+      function computeViewport(resetView = false) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cam.vw = window.innerWidth;
+        cam.vh = window.innerHeight;
+        canvas.width = cam.vw * dpr;
+        canvas.height = cam.vh * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const topPad = 104;
+        const botPad = 76;
+        const availW = Math.max(200, cam.vw - 16);
+        const availH = Math.max(200, cam.vh - topPad - botPad);
+        cam.centerY = topPad + availH / 2;
+
+        const fitCell = Math.min(availW / state.W, availH / state.H);
+        cam.baseCell = fitCell;
+        cam.fitScale = 1;
+
+        // On dense boards (>= 16 cols), readable scale ensures crisp ~26px cells
+        const minReadableCell = cam.vw < 600 ? 25 : 28;
+        cam.readableScale = Math.max(1, minReadableCell / fitCell);
+
+        if (resetView) {
+          const startScale = state.W >= 16 ? Math.min(cam.readableScale, 1.85) : 1;
+          cam.scale = cam.targetScale = startScale;
+          cam.panX = cam.targetPanX = 0;
+          cam.panY = cam.targetPanY = 0;
+          cam.isFitted = startScale <= 1.05;
+        }
+      }
+
+      window.addEventListener('resize', () => computeViewport(false));
+
+      function gridToScreen(r, c) {
+        const S = cam.baseCell * cam.scale;
+        const x = cam.vw / 2 + cam.panX + (c + 0.5 - state.W / 2) * S;
+        const y = cam.centerY + cam.panY + (r + 0.5 - state.H / 2) * S;
+        return [x, y];
+      }
+
+      function screenToGrid(sx, sy) {
+        const S = cam.baseCell * cam.scale;
+        const c = (sx - (cam.vw / 2 + cam.panX)) / S + state.W / 2 - 0.5;
+        const r = (sy - (cam.centerY + cam.panY)) / S + state.H / 2 - 0.5;
+        return [r, c];
+      }
+
+      function clampPan() {
+        const S = cam.baseCell * cam.targetScale;
+        const halfW = (state.W * S) / 2;
+        const halfH = (state.H * S) / 2;
+        const maxX = Math.max(0, halfW - cam.vw * 0.35);
+        const maxY = Math.max(0, halfH - cam.vh * 0.30);
+        cam.targetPanX = Math.max(-maxX, Math.min(maxX, cam.targetPanX));
+        cam.targetPanY = Math.max(-maxY, Math.min(maxY, cam.targetPanY));
+      }
+
+      /* -----------------------------------------------------------------------
+         10. ARCHITECTURAL POLYLINE RENDERING & SLITHER TRACK SAMPLING
+         ----------------------------------------------------------------------- */
+      function sampleTrack(pts, dStart, dEnd) {
+        const cum = [0];
+        for (let i = 1; i < pts.length; i++) {
+          cum.push(cum[i - 1] + Math.hypot(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0]));
+        }
+        function at(d) {
+          if (d <= 0) return pts[0];
+          const tot = cum[cum.length - 1];
+          if (d >= tot) return pts[pts.length - 1];
+          for (let i = 1; i < cum.length; i++) {
+            if (d <= cum[i]) {
+              const t = (d - cum[i - 1]) / (cum[i] - cum[i - 1] || 1);
+              return [
+                pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t,
+                pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t
+              ];
+            }
+          }
+          return pts[pts.length - 1];
+        }
+        const out = [at(dStart)];
+        for (let i = 1; i < cum.length - 1; i++) {
+          if (cum[i] > dStart + 1e-4 && cum[i] < dEnd - 1e-4) out.push(pts[i]);
+        }
+        out.push(at(dEnd));
+        return out;
+      }
+
+      function getArrowColor(arrow, theme) {
+        if (save.settings.colorMode === 'spectrum') {
+          return theme.spectrum[arrow.colorIndex % theme.spectrum.length];
+        }
+        if (save.settings.colorMode === 'length') {
+          const len = arrow.cells.length;
+          return len >= 12 ? theme.toneLong : len >= 6 ? theme.toneMid : theme.toneShort;
+        }
+        return theme.mono;
+      }
+
+      function drawArrow(arrow, theme, now) {
+        const S = cam.baseCell * cam.scale;
+        const lw = Math.max(1.8, 0.19 * S);
+        const isSharp = save.settings.lineStyle === 'sharp';
+        const cornerR = (isSharp ? 0.10 : 0.32) * S;
+
+        // Build track in grid coordinates: [tail ... head, exitPoint]
+        const len = arrow.cells.length;
+        const track = new Array(len + 1);
+        for (let i = 0; i < len; i++) {
+          track[i] = [(arrow.cells[i] / state.W) | 0, arrow.cells[i] % state.W];
+        }
+        const headRC = track[len - 1];
+        const ext = Math.max(state.W, state.H) + 8;
+        track[len] = [headRC[0] + DIR_DR[arrow.dir] * ext, headRC[1] + DIR_DC[arrow.dir] * ext];
+
+        const baseLen = len - 1;
+        let offset = 0;
+        if (arrow.state === 'escaping') offset = arrow.escapeDist;
+        else if (arrow.state === 'bumping') offset = arrow.bumpOffset;
+
+        // Tail inset by 0.08 * S along first segment
+        const sub = sampleTrack(track, Math.max(0, offset) + 0.08, Math.max(0, offset) + baseLen);
+        if (sub.length < 2) return;
+
+        const pts = sub.map(([r, c]) => gridToScreen(r, c));
+        const headPt = pts[pts.length - 1];
+        const prevPt = pts[pts.length - 2];
+        const ang = Math.atan2(headPt[1] - prevPt[1], headPt[0] - prevPt[0]);
+        const cosA = Math.cos(ang), sinA = Math.sin(ang);
+
+        // Crisp filled triangular arrowhead proportions
+        const tipX = headPt[0] + cosA * (0.36 * S);
+        const tipY = headPt[1] + sinA * (0.36 * S);
+        const headLen = 0.48 * S;
+        const headHalfW = 0.24 * S;
+        const baseX = tipX - cosA * headLen;
+        const baseY = tipY - sinA * headLen;
+        const shaftEndX = baseX + cosA * (0.06 * S);
+        const shaftEndY = baseY + sinA * (0.06 * S);
+
+        let color = getArrowColor(arrow, theme);
+        if (arrow.flashUntil && now < arrow.flashUntil) color = theme.danger;
+
+        ctx.save();
+        if (state.hintId === arrow.id) {
+          const p = 0.5 + 0.5 * Math.sin(now * 0.01);
+          color = theme.hint;
+          ctx.shadowColor = theme.hint;
+          ctx.shadowBlur = 8 + p * 10;
+        } else if (theme.glow) {
+          ctx.shadowColor = color;
+          ctx.shadowBlur = 6;
+        }
+
+        // Draw crisp polyline shaft
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length - 1; i++) {
+          ctx.arcTo(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], cornerR);
+        }
+        ctx.lineTo(shaftEndX, shaftEndY);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        ctx.lineCap = isSharp ? 'butt' : 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        // Draw crisp filled triangular arrowhead
+        ctx.beginPath();
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(baseX - sinA * headHalfW, baseY + cosA * headHalfW);
+        ctx.lineTo(baseX + sinA * headHalfW, baseY - cosA * headHalfW);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      /* -----------------------------------------------------------------------
+         11. 60FPS ANIMATION LOOP
+         ----------------------------------------------------------------------- */
+      let lastFrame = performance.now();
+
+      function tick(now) {
+        const dt = Math.min(0.05, (now - lastFrame) / 1000);
+        lastFrame = now;
+
+        // Smooth camera interpolation
+        const camEase = 1 - Math.exp(-14 * dt);
+        cam.scale += (cam.targetScale - cam.scale) * camEase;
+        cam.panX += (cam.targetPanX - cam.panX) * camEase;
+        cam.panY += (cam.targetPanY - cam.panY) * camEase;
+
+        const theme = THEMES[save.settings.theme] || THEMES.ink;
+        const speedMult = save.settings.speed === 'instant' ? 3.2 : save.settings.speed === 'fast' ? 1.65 : 1.0;
+
+        // Background
+        ctx.fillStyle = theme.bg;
+        ctx.fillRect(0, 0, cam.vw, cam.vh);
+
+        // Optional Blueprint CAD grid lines
+        const S = cam.baseCell * cam.scale;
+        if (theme.gridLine && state.mask) {
+          ctx.strokeStyle = theme.gridLine;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          const [x0, y0] = gridToScreen(-0.5, -0.5);
+          const [x1, y1] = gridToScreen(state.H - 0.5, state.W - 0.5);
+          for (let c = 0; c <= state.W; c++) {
+            const x = x0 + c * S;
+            ctx.moveTo(x, y0); ctx.lineTo(x, y1);
+          }
+          for (let r = 0; r <= state.H; r++) {
+            const y = y0 + r * S;
+            ctx.moveTo(x0, y); ctx.lineTo(x1, y);
+          }
+          ctx.stroke();
+        }
+
+        // Optional Subtle Alignment Dots
+        if (save.settings.dots && state.mask) {
+          ctx.fillStyle = theme.dot;
+          const dr = Math.max(1.1, S * 0.055);
+          for (let r = 0; r < state.H; r++) {
+            for (let c = 0; c < state.W; c++) {
+              if (!state.mask[r * state.W + c]) continue;
+              const [sx, sy] = gridToScreen(r, c);
+              ctx.beginPath();
+              ctx.arc(sx, sy, dr, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        // Optional Sightline Peek Rays (faint dashed exit lines)
+        if (state.peekMode) {
+          ctx.save();
+          ctx.strokeStyle = theme.mono;
+          ctx.globalAlpha = 0.14;
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([4, 5]);
+          ctx.beginPath();
+          for (const a of state.arrows) {
+            if (a.state !== 'idle') continue;
+            const head = a.cells[a.cells.length - 1];
+            const hr = (head / state.W) | 0, hc = head % state.W;
+            const [x1, y1] = gridToScreen(hr, hc);
+            const [x2, y2] = gridToScreen(hr + DIR_DR[a.dir] * Math.max(state.W, state.H), hc + DIR_DC[a.dir] * Math.max(state.W, state.H));
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Hint Sightline
+        if (state.hintId !== null) {
+          const ha = state.arrows.find(a => a.id === state.hintId && a.state === 'idle');
+          if (ha) {
+            const head = ha.cells[ha.cells.length - 1];
+            const hr = (head / state.W) | 0, hc = head % state.W;
+            const [x1, y1] = gridToScreen(hr, hc);
+            const [x2, y2] = gridToScreen(hr + DIR_DR[ha.dir] * (Math.max(state.W, state.H) + 2), hc + DIR_DC[ha.dir] * (Math.max(state.W, state.H) + 2));
+            ctx.save();
+            ctx.setLineDash([6, 6]);
+            ctx.lineDashOffset = -(now * 0.045);
+            ctx.strokeStyle = theme.hint;
+            ctx.lineWidth = 2.2;
+            ctx.globalAlpha = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Update & Draw Arrows
+        for (let i = state.arrows.length - 1; i >= 0; i--) {
+          const a = state.arrows[i];
+          if (a.state === 'escaping') {
+            a.escapeVel += 68 * dt * speedMult;
+            a.escapeDist += a.escapeVel * dt;
+            if (a.escapeDist > Math.max(state.W, state.H) + a.cells.length + 4) {
+              state.arrows.splice(i, 1);
+              continue;
+            }
+          } else if (a.state === 'bumping') {
+            a.bumpT += dt * 8.5 * speedMult;
+            if (a.bumpT >= Math.PI) {
+              a.state = 'idle';
+              a.bumpOffset = 0;
+            } else {
+              a.bumpOffset = Math.sin(a.bumpT) * a.bumpMax;
+            }
+          }
+          drawArrow(a, theme, now);
+        }
+
+        // Impact Rings
+        for (let i = state.rings.length - 1; i >= 0; i--) {
+          const rg = state.rings[i];
+          rg.life -= dt * 3.0;
+          rg.r += dt * 65;
+          if (rg.life <= 0) { state.rings.splice(i, 1); continue; }
+          ctx.save();
+          ctx.strokeStyle = rg.color;
+          ctx.globalAlpha = Math.max(0, rg.life);
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Victory Confetti
+        for (let i = state.confetti.length - 1; i >= 0; i--) {
+          const p = state.confetti[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 420 * dt;
+          p.rot += p.vr * dt;
+          p.life -= dt * 0.7;
+          if (p.life <= 0) { state.confetti.splice(i, 1); continue; }
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.globalAlpha = Math.min(1, p.life);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      /* -----------------------------------------------------------------------
+         12. HIT-TESTING, TAP INTERACTION, PAN & PINCH ZOOM
+         ----------------------------------------------------------------------- */
+      function distToSeg(px, py, x1, y1, x2, y2) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const l2 = dx * dx + dy * dy;
+        if (l2 === 0) return Math.hypot(px - x1, py - y1);
+        const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / l2));
+        return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+      }
+
+      function hitTestArrow(sx, sy) {
+        const [gr, gc] = screenToGrid(sx, sy);
+        const S = cam.baseCell * cam.scale;
+        const tol = Math.max(0.50, 18 / S);
+        let bestId = null;
+        let bestD = tol;
+
+        for (const a of state.arrows) {
+          if (a.state !== 'idle') continue;
+          for (let i = 0; i < a.cells.length - 1; i++) {
+            const r1 = (a.cells[i] / state.W) | 0, c1 = a.cells[i] % state.W;
+            const r2 = (a.cells[i + 1] / state.W) | 0, c2 = a.cells[i + 1] % state.W;
+            const d = distToSeg(gc, gr, c1, r1, c2, r2);
+            if (d < bestD) { bestD = d; bestId = a.id; }
+          }
+        }
+        return bestId;
+      }
+
+      function findBlocker(arrow) {
+        const head = arrow.cells[arrow.cells.length - 1];
+        let r = ((head / state.W) | 0) + DIR_DR[arrow.dir];
+        let c = (head % state.W) + DIR_DC[arrow.dir];
+        let steps = 1;
+        while (r >= 0 && r < state.H && c >= 0 && c < state.W) {
+          const occId = state.occ[r * state.W + c];
+          if (occId !== -1) return { blockerId: occId, dist: steps, hitR: r, hitC: c };
+          r += DIR_DR[arrow.dir];
+          c += DIR_DC[arrow.dir];
+          steps++;
+        }
+        return null;
+      }
+
+      function handleArrowTap(arrowId) {
+        if (state.isOver) return;
+        const arrow = state.arrows.find(a => a.id === arrowId && a.state === 'idle');
+        if (!arrow) return;
+
+        state.hintId = null;
+        const blocker = findBlocker(arrow);
+        const theme = THEMES[save.settings.theme] || THEMES.ink;
+
+        if (!blocker) {
+          // FREE — LAUNCH ALONG BENT TRACK!
+          for (const ci of arrow.cells) state.occ[ci] = -1;
+          arrow.state = 'escaping';
+          arrow.escapeDist = 0;
+          arrow.escapeVel = 16;
+
+          state.clearedArrows++;
+          state.consecutive++;
+          if (state.consecutive > save.stats.maxConsecutive) save.stats.maxConsecutive = state.consecutive;
+
+          // Rapid Weaver check (10 arrows in < 6s)
+          const now = performance.now();
+          state.releaseTimes.push(now);
+          while (state.releaseTimes.length > 10) state.releaseTimes.shift();
+          if (state.releaseTimes.length === 10 && now - state.releaseTimes[0] < 6000) {
+            save.stats.rapidWeaver = true;
+          }
+
+          if (state.mode === 'rush') {
+            const mult = Math.min(5, 1 + Math.floor(state.consecutive / 4));
+            state.score += 10 * mult;
+            state.rushTime = Math.min(99, state.rushTime + 1.2);
+          }
+
+          AudioFX.playRelease(Math.min(8, state.consecutive - 1));
+          haptic(9);
+          updateHUD();
+          checkChallenges();
+
+          if (state.clearedArrows >= state.totalArrows) {
+            onBoardCleared();
+          }
+        } else {
+          // BLOCKED — DART, BUMP & SPRING BACK
+          arrow.state = 'bumping';
+          arrow.bumpT = 0;
+          arrow.bumpMax = Math.min(0.45, Math.max(0.18, blocker.dist - 0.55));
+          arrow.flashUntil = performance.now() + 260;
+          state.consecutive = 0;
+          state.mistakes++;
+
+          const [hx, hy] = gridToScreen(blocker.hitR, blocker.hitC);
+          state.rings.push({ x: hx, y: hy, r: 5, life: 1, color: theme.danger });
+
+          if (save.settings.blockerFlash) {
+            const bArrow = state.arrows.find(a => a.id === blocker.blockerId);
+            if (bArrow) bArrow.flashUntil = performance.now() + 340;
+          }
+
+          AudioFX.playBump();
+          haptic([22, 24, 22]);
+
+          if (state.maxHearts > 0) {
+            state.hearts = Math.max(0, state.hearts - 1);
+            updateHUD();
+            if (state.hearts === 0) {
+              state.isOver = true;
+              setTimeout(showOutOfHearts, 300);
+            }
+          } else if (state.mode === 'rush') {
+            state.rushTime = Math.max(0, state.rushTime - 5);
+            updateHUD();
+          }
+        }
+      }
+
+      // Pointer / Touch Pan, Pinch-Zoom & Tap Disambiguation
+      const ptrs = new Map();
+      const gest = { sx: 0, sy: 0, moved: false, spx: 0, spy: 0, pDist: 0, pScale: 1 };
+
+      canvas.addEventListener('pointerdown', (e) => {
+        canvas.setPointerCapture(e.pointerId);
+        ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (ptrs.size === 1) {
+          gest.sx = e.clientX; gest.sy = e.clientY;
+          gest.spx = cam.targetPanX; gest.spy = cam.targetPanY;
+          gest.moved = false;
+        } else if (ptrs.size === 2) {
+          const [p1, p2] = [...ptrs.values()];
+          gest.pDist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+          gest.pScale = cam.targetScale;
+          gest.moved = true;
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!ptrs.has(e.pointerId)) return;
+        ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (ptrs.size === 1) {
+          const dx = e.clientX - gest.sx;
+          const dy = e.clientY - gest.sy;
+          if (Math.hypot(dx, dy) > 8) gest.moved = true;
+          if (gest.moved) {
+            cam.targetPanX = gest.spx + dx;
+            cam.targetPanY = gest.spy + dy;
+            clampPan();
+          }
+        } else if (ptrs.size === 2) {
+          const [p1, p2] = [...ptrs.values()];
+          const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+          if (gest.pDist > 0) {
+            cam.targetScale = Math.max(0.7, Math.min(3.5, gest.pScale * (dist / gest.pDist)));
+            cam.isFitted = cam.targetScale <= 1.05;
+            clampPan();
+          }
+        }
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        const tap = ptrs.size === 1 && !gest.moved;
+        ptrs.delete(e.pointerId);
+        if (tap) {
+          const id = hitTestArrow(e.clientX, e.clientY);
+          if (id !== null) handleArrowTap(id);
+        }
+      });
+
+      canvas.addEventListener('pointercancel', (e) => ptrs.delete(e.pointerId));
+
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const f = e.deltaY < 0 ? 1.14 : 0.88;
+        cam.targetScale = Math.max(0.7, Math.min(3.5, cam.targetScale * f));
+        cam.isFitted = cam.targetScale <= 1.05;
+        clampPan();
+      }, { passive: false });
+
+      /* -----------------------------------------------------------------------
+         13. SMART HINT WITH SMOOTH CAMERA PAN-TO-TARGET
+         ----------------------------------------------------------------------- */
+      function triggerHint() {
+        if (state.isOver) return;
+        const free = state.arrows.filter(a => a.state === 'idle' && !findBlocker(a));
+        if (!free.length) return;
+
+        let best = free[0], bestScore = -1;
+        for (const cand of free) {
+          const cSet = new Set(cand.cells);
+          let unlocks = 0;
+          for (const other of state.arrows) {
+            if (other.id === cand.id || other.state !== 'idle') continue;
+            const head = other.cells[other.cells.length - 1];
+            let r = ((head / state.W) | 0) + DIR_DR[other.dir];
+            let c = (head % state.W) + DIR_DC[other.dir];
+            while (r >= 0 && r < state.H && c >= 0 && c < state.W) {
+              if (cSet.has(r * state.W + c)) { unlocks++; break; }
+              r += DIR_DR[other.dir]; c += DIR_DC[other.dir];
+            }
+          }
+          if (unlocks > bestScore) { bestScore = unlocks; best = cand; }
+        }
+
+        state.hintId = best.id;
+        state.usedHint = true;
+
+        // Smoothly pan camera to center the hinted arrow's head
+        const head = best.cells[best.cells.length - 1];
+        const hr = (head / state.W) | 0, hc = head % state.W;
+        const S = cam.baseCell * cam.targetScale;
+        cam.targetPanX = -((hc + 0.5 - state.W / 2) * S);
+        cam.targetPanY = -((hr + 0.5 - state.H / 2) * S);
+        clampPan();
+
+        AudioFX.playClick();
+        haptic(12);
+      }
+
+      /* -----------------------------------------------------------------------
+         14. MODE LIFECYCLE, VICTORY & CONFETTI
+         ----------------------------------------------------------------------- */
+      function stopRush() {
+        if (state.rushTimer) { clearInterval(state.rushTimer); state.rushTimer = null; }
+      }
+
+      function spawnConfetti() {
+        const cols = ['#2563eb', '#ff3b30', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
+        for (let i = 0; i < 65; i++) {
+          state.confetti.push({
+            x: cam.vw / 2 + (Math.random() - 0.5) * 120,
+            y: cam.vh * 0.42,
+            vx: (Math.random() - 0.5) * 420,
+            vy: -180 - Math.random() * 340,
+            w: 6 + Math.random() * 6,
+            h: 4 + Math.random() * 4,
+            rot: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 10,
+            life: 1.6 + Math.random() * 0.8,
+            color: cols[i % cols.length]
+          });
+        }
+      }
+
+      function loadLabyrinth(cfg) {
+        const puz = generateLabyrinth(cfg);
+        state.W = puz.W;
+        state.H = puz.H;
+        state.shape = puz.shape;
+        state.mask = puz.mask;
+        state.arrows = puz.arrows.map(a => ({ ...a, state: 'idle', escapeDist: 0, escapeVel: 0, bumpOffset: 0 }));
+        state.occ = new Int32Array(puz.W * puz.H).fill(-1);
+        for (const a of state.arrows) {
+          for (const ci of a.cells) state.occ[ci] = a.id;
+        }
+        state.totalArrows = state.arrows.length;
+        state.clearedArrows = 0;
+        state.hintId = null;
+        state.releaseTimes = [];
+        computeViewport(true);
+        updateHUD();
+      }
+
+      function startCampaign(level) {
+        stopRush();
+        state.mode = 'campaign';
+        state.level = Math.max(1, Math.min(50, level));
+        save.campaign.currentLevel = state.level;
+        persist();
+        const cfg = getCampaignConfig(state.level);
+        state.diffLabel = cfg.diff;
+        state.maxHearts = 3;
+        state.hearts = 3;
+        state.mistakes = 0;
+        state.usedHint = false;
+        state.consecutive = 0;
+        state.isOver = false;
+        state.startTime = performance.now();
+        loadLabyrinth(cfg);
+      }
+
+      function startDaily() {
+        stopRush();
+        const today = getTodayKey();
+        state.mode = 'daily';
+        state.diffLabel = 'Hard';
+        state.maxHearts = 3;
+        state.hearts = 3;
+        state.mistakes = 0;
+        state.usedHint = false;
+        state.consecutive = 0;
+        state.isOver = false;
+        state.startTime = performance.now();
+        loadLabyrinth({ W: 18, H: 24, shape: 'full', coilStyle: 'labyrinth', seed: `vectra-daily-v3-${today}` });
+      }
+
+      function startRush() {
+        stopRush();
+        state.mode = 'rush';
+        state.diffLabel = 'Rush';
+        state.maxHearts = 0;
+        state.hearts = 0;
+        state.mistakes = 0;
+        state.usedHint = false;
+        state.consecutive = 0;
+        state.score = 0;
+        state.rushTime = 90;
+        state.rushBoards = 0;
+        state.isOver = false;
+        state.startTime = performance.now();
+        loadLabyrinth({ W: 12, H: 15, shape: 'full', coilStyle: 'balanced', seed: `rush-${Date.now()}` });
+
+        state.rushTimer = setInterval(() => {
+          if (state.isOver) return;
+          state.rushTime = Math.max(0, state.rushTime - 0.25);
+          updateHUD();
+          if (state.rushTime <= 0) {
+            state.isOver = true;
+            stopRush();
+            if (state.score > save.rush.bestScore) save.rush.bestScore = state.score;
+            persist();
+            openResult({
+              stars: 0,
+              title: "Time's Up!",
+              sub: `Best Rush Score: ${save.rush.bestScore}`,
+              stats: [
+                { n: `${state.score}`, l: 'Score' },
+                { n: `${state.rushBoards}`, l: 'Boards' },
+                { n: `${state.clearedArrows}`, l: 'Arrows' }
+              ],
+              primary: { label: 'Play Rush Again', fn: () => { closeModals(); startRush(); } },
+              secondary: { label: 'Modes & Levels', fn: () => { closeModals(); openHub('modes'); } }
+            });
+          }
+        }, 250);
+      }
+
+      function startCustom() {
+        stopRush();
+        const [W, H] = document.getElementById('cust-size').value.split('x').map(Number);
+        const shape = document.getElementById('cust-shape').value;
+        const coilStyle = document.getElementById('cust-coil').value;
+        const hVal = Number(document.getElementById('cust-hearts').value);
+        state.mode = 'custom';
+        state.diffLabel = hVal === 0 ? 'Zen' : hVal === 1 ? 'Hardcore' : 'Custom';
+        state.maxHearts = hVal;
+        state.hearts = hVal;
+        state.mistakes = 0;
+        state.usedHint = false;
+        state.consecutive = 0;
+        state.isOver = false;
+        state.startTime = performance.now();
+        loadLabyrinth({ W, H, shape, coilStyle, seed: `custom-${Date.now()}-${Math.random()}` });
+      }
+
+      function onBoardCleared() {
+        const elapsed = Math.max(1, Math.round((performance.now() - state.startTime) / 1000));
+        const acc = Math.round((state.totalArrows / Math.max(1, state.totalArrows + state.mistakes)) * 100);
+
+        save.stats.boardsCleared++;
+        if (state.totalArrows >= 65) save.stats.hard70Cleared = true;
+        if (state.totalArrows >= 50 && state.hearts === 3 && !state.usedHint) save.stats.untouchable50 = true;
+        if (state.totalArrows >= 100) save.stats.colossus100 = true;
+        if (state.shape !== 'full' && !save.stats.shapesCleared.includes(state.shape)) {
+          save.stats.shapesCleared.push(state.shape);
+        }
+
+        AudioFX.playVictory();
+        haptic([20, 30, 25]);
+        spawnConfetti();
+
+        if (state.mode === 'rush') {
+          state.rushBoards++;
+          state.score += 150;
+          state.rushTime = Math.min(99, state.rushTime + 20);
+          showToast('Labyrinth Cleared! +150', '+20s Bonus Time');
+          persist();
+          checkChallenges();
+          const nw = Math.min(18, 12 + state.rushBoards * 2);
+          const nh = Math.min(24, 15 + state.rushBoards * 2);
+          setTimeout(() => {
+            if (!state.isOver) loadLabyrinth({ W: nw, H: nh, shape: 'full', coilStyle: 'labyrinth', seed: `rush-${Date.now()}` });
+          }, 420);
+          return;
+        }
+
+        state.isOver = true;
+        const stars = state.mistakes === 0 ? 3 : state.mistakes === 1 ? 2 : 1;
+
+        if (state.mode === 'campaign') {
+          save.campaign.stars[state.level] = Math.max(save.campaign.stars[state.level] || 0, stars);
+          persist();
+          checkChallenges();
+          const nextLvl = Math.min(50, state.level + 1);
+          openResult({
+            stars,
+            title: `Level ${state.level} Cleared!`,
+            sub: `${state.totalArrows} arrows untangled · ${state.W}×${state.H}`,
+            stats: [
+              { n: `${elapsed}s`, l: 'Time' },
+              { n: `${state.totalArrows}`, l: 'Arrows' },
+              { n: `${acc}%`, l: 'Accuracy' }
+            ],
+            primary: { label: state.level < 50 ? `Next: Level ${nextLvl}` : 'Replay Level 50', fn: () => { closeModals(); startCampaign(nextLvl); } },
+            secondary: { label: 'Replay Level', fn: () => { closeModals(); startCampaign(state.level); } }
+          });
+        } else if (state.mode === 'daily') {
+          const today = getTodayKey();
+          if (!save.daily.history[today]) save.daily.streak++;
+          save.daily.history[today] = { time: elapsed, mistakes: state.mistakes };
+          persist();
+          checkChallenges();
+          openResult({
+            stars,
+            title: 'Daily Labyrinth Cleared!',
+            sub: `${today} · Streak ${save.daily.streak} 🔥`,
+            stats: [
+              { n: `${elapsed}s`, l: 'Time' },
+              { n: `${state.totalArrows}`, l: 'Arrows' },
+              { n: `${acc}%`, l: 'Accuracy' }
+            ],
+            primary: { label: 'Copy Result Summary', fn: () => copyDailyShare(today, elapsed, acc, stars) },
+            secondary: { label: 'Modes & Levels', fn: () => { closeModals(); openHub('levels'); } }
+          });
+        } else {
+          persist();
+          checkChallenges();
+          openResult({
+            stars: state.maxHearts > 0 ? stars : 3,
+            title: 'Custom Labyrinth Cleared!',
+            sub: `${state.W}×${state.H} · ${state.shape}`,
+            stats: [
+              { n: `${elapsed}s`, l: 'Time' },
+              { n: `${state.totalArrows}`, l: 'Arrows' },
+              { n: `${acc}%`, l: 'Accuracy' }
+            ],
+            primary: { label: 'Generate Another', fn: () => { closeModals(); startCustom(); } },
+            secondary: { label: 'Custom Lab', fn: () => { closeModals(); openHub('custom'); } }
+          });
+        }
+      }
+
+      function showOutOfHearts() {
+        const rem = state.totalArrows - state.clearedArrows;
+        openResult({
+          stars: 0,
+          title: 'Out of Hearts',
+          sub: `${rem} arrows remaining — keep practicing or retry!`,
+          stats: [
+            { n: `${state.clearedArrows}`, l: 'Cleared' },
+            { n: `${rem}`, l: 'Left' },
+            { n: `${state.mistakes}`, l: 'Bumps' }
+          ],
+          primary: { label: 'Continue Practicing (+1 ❤)', fn: () => { closeModals(); state.hearts = 1; state.isOver = false; updateHUD(); } },
+          secondary: { label: 'Retry Board', fn: () => { closeModals(); restartCurrent(); } }
+        });
+      }
+
+      function restartCurrent() {
+        if (state.mode === 'campaign') startCampaign(state.level);
+        else if (state.mode === 'daily') startDaily();
+        else if (state.mode === 'rush') startRush();
+        else startCustom();
+      }
+
+      function copyDailyShare(today, sec, acc, stars) {
+        const txt = `VECTRA Daily Labyrinth ${today}\n${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} | ↗ ${state.totalArrows} arrows | ⏱ ${sec}s | 🎯 ${acc}%\n🔥 Streak: ${save.daily.streak}`;
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Result Copied!', 'Ready to paste and share.');
+        } catch {}
+        ta.remove();
+      }
+
+      /* -----------------------------------------------------------------------
+         15. HUD, MODALS & SETTINGS SYNC
+         ----------------------------------------------------------------------- */
+      function updateHUD() {
+        const titleEl = document.getElementById('hud-title');
+        const remEl = document.getElementById('hud-remain');
+        const centerEl = document.getElementById('hud-center');
+        const diffEl = document.getElementById('hud-diff');
+
+        if (state.mode === 'campaign') titleEl.textContent = `Level ${state.level}`;
+        else if (state.mode === 'daily') titleEl.textContent = 'Daily Labyrinth';
+        else if (state.mode === 'rush') titleEl.textContent = `Rush · ${state.score}`;
+        else titleEl.textContent = 'Custom Lab';
+
+        remEl.textContent = `↗ ${state.totalArrows - state.clearedArrows}`;
+        diffEl.textContent = state.diffLabel;
+
+        if (state.maxHearts > 0) {
+          centerEl.innerHTML = Array.from({ length: state.maxHearts }, (_, i) => `
+            <svg class="heart-svg ${i >= state.hearts ? 'lost' : ''}" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+          `).join('');
+        } else if (state.mode === 'rush') {
+          const mult = Math.min(5, 1 + Math.floor(state.consecutive / 4));
+          const urg = state.rushTime <= 12 ? 'color:var(--heart);' : '';
+          centerEl.innerHTML = `<span style="font-family:var(--font-mono);font-weight:800;font-size:0.84rem;${urg}">⏱ ${Math.ceil(state.rushTime)}s</span>${mult > 1 ? `<span style="font-size:0.74rem;font-weight:800;color:var(--accent);">×${mult}</span>` : ''}`;
+        } else {
+          centerEl.innerHTML = `<span style="font-size:1.1rem;font-weight:800;color:var(--success);">∞</span>`;
+        }
+      }
+
+      function openHub(tab = 'levels') {
+        document.getElementById('hub-streak').textContent = save.daily.streak;
+        document.getElementById('hub-rush-best').textContent = save.rush.bestScore;
+        document.getElementById('hub-daily-tag').textContent = save.daily.history[getTodayKey()] ? '✓ Done' : '';
+
+        // Populate 50 levels (ALL freely jumpable!)
+        const grid = document.getElementById('level-grid');
+        grid.innerHTML = '';
+        for (let l = 1; l <= 50; l++) {
+          const cfg = getCampaignConfig(l);
+          const st = save.campaign.stars[l] || 0;
+          const btn = document.createElement('button');
+          btn.className = `lvl-btn ${state.mode === 'campaign' && state.level === l ? 'active' : ''}`;
+          btn.innerHTML = `<span>${l}</span><span class="lvl-stars">${st ? '★'.repeat(st) : '···'}</span><span class="lvl-diff">${cfg.diff.slice(0, 3)}</span>`;
+          btn.onclick = () => { closeModals(); AudioFX.playClick(); startCampaign(l); };
+          grid.appendChild(btn);
+        }
+
+        switchHubTab(tab);
+        document.getElementById('modal-hub').classList.add('open');
+      }
+
+      function switchHubTab(tab) {
+        document.querySelectorAll('[data-hub-tab]').forEach(b => b.classList.toggle('active', b.dataset.hubTab === tab));
+        document.getElementById('tab-levels').style.display = tab === 'levels' ? 'flex' : 'none';
+        document.getElementById('tab-modes').style.display = tab === 'modes' ? 'flex' : 'none';
+        document.getElementById('tab-custom').style.display = tab === 'custom' ? 'flex' : 'none';
+      }
+
+      function openChallenges() {
+        document.getElementById('challenges-list').innerHTML = CHALLENGES.map(ch => {
+          const val = Math.min(ch.get(), ch.target);
+          const pct = Math.round((val / ch.target) * 100);
+          const done = Boolean(save.unlockedChallenges[ch.id]);
+          return `
+            <div class="ach-card ${done ? 'done' : ''}">
+              <div class="ach-top">
+                <span class="ach-title">${done ? '🏆' : '🎯'} ${ch.title}</span>
+                <span style="font-size:0.72rem;font-weight:800;color:${done ? 'var(--success)' : 'var(--accent)'};">${done ? 'DONE' : `${val}/${ch.target}`}</span>
+              </div>
+              <div class="ach-desc">${ch.desc}</div>
+              <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
+            </div>
+          `;
+        }).join('');
+        document.getElementById('modal-challenges').classList.add('open');
+      }
+
+      function openResult({ stars, title, sub, stats, primary, secondary }) {
+        const sEl = document.getElementById('res-stars');
+        sEl.style.display = stars > 0 ? 'block' : 'none';
+        sEl.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+        document.getElementById('res-title').textContent = title;
+        document.getElementById('res-sub').textContent = sub;
+        document.getElementById('res-stats').innerHTML = stats.map(s => `<div class="stat-box"><div class="stat-num">${s.n}</div><div class="stat-lbl">${s.l}</div></div>`).join('');
+        const act = document.getElementById('res-actions');
+        act.innerHTML = '';
+        const b1 = document.createElement('button'); b1.className = 'btn-primary'; b1.textContent = primary.label; b1.onclick = primary.fn;
+        const b2 = document.createElement('button'); b2.className = 'btn-secondary'; b2.textContent = secondary.label; b2.onclick = secondary.fn;
+        act.append(b1, b2);
+        document.getElementById('modal-result').classList.add('open');
+      }
+
+      function closeModals() {
+        document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+      }
+
+      function applySettings() {
+        const s = save.settings;
+        document.documentElement.setAttribute('data-theme', s.theme);
+        document.querySelectorAll('[data-set-theme]').forEach(b => b.classList.toggle('active', b.dataset.setTheme === s.theme));
+        document.querySelectorAll('[data-set-colormode]').forEach(b => b.classList.toggle('active', b.dataset.setColormode === s.colorMode));
+        document.querySelectorAll('[data-set-linestyle]').forEach(b => b.classList.toggle('active', b.dataset.setLinestyle === s.lineStyle));
+        document.querySelectorAll('[data-set-speed]').forEach(b => b.classList.toggle('active', b.dataset.setSpeed === s.speed));
+        document.getElementById('tog-dots').classList.toggle('on', s.dots);
+        document.getElementById('tog-blocker').classList.toggle('on', s.blockerFlash);
+        document.getElementById('tog-sound').classList.toggle('on', s.sound);
+        document.getElementById('tog-haptics').classList.toggle('on', s.haptics);
+      }
+
+      /* -----------------------------------------------------------------------
+         16. WIRE UP CONTROLS & BOOT
+         ----------------------------------------------------------------------- */
+      document.getElementById('btn-drawer').onclick = () => { AudioFX.playClick(); openHub('modes'); };
+      document.getElementById('btn-title').onclick = () => { AudioFX.playClick(); openHub('levels'); };
+      document.getElementById('hud-diff').onclick = () => { AudioFX.playClick(); openHub('levels'); };
+      document.getElementById('btn-challenges').onclick = () => { AudioFX.playClick(); openChallenges(); };
+      document.getElementById('btn-settings').onclick = () => { AudioFX.playClick(); document.getElementById('modal-settings').classList.add('open'); };
+
+      document.querySelectorAll('[data-hub-tab]').forEach(b => b.onclick = () => switchHubTab(b.dataset.hubTab));
+      document.getElementById('btn-jump-20').onclick = () => { closeModals(); AudioFX.playClick(); startCampaign(20); };
+      document.getElementById('btn-jump-30').onclick = () => { closeModals(); AudioFX.playClick(); startCampaign(30); };
+      document.getElementById('btn-open-custom-tab').onclick = () => switchHubTab('custom');
+      document.getElementById('btn-launch-custom').onclick = () => { closeModals(); AudioFX.playClick(); startCustom(); };
+
+      document.querySelectorAll('[data-start-mode]').forEach(b => {
+        b.onclick = () => {
+          closeModals();
+          AudioFX.playClick();
+          const m = b.dataset.startMode;
+          if (m === 'campaign') startCampaign(save.campaign.currentLevel || 1);
+          else if (m === 'daily') startDaily();
+          else if (m === 'rush') startRush();
+        };
+      });
+
+      document.getElementById('btn-zin').onclick = () => {
+        cam.targetScale = Math.min(3.5, cam.targetScale * 1.25);
+        cam.isFitted = false;
+        clampPan();
+      };
+      document.getElementById('btn-zout').onclick = () => {
+        cam.targetScale = Math.max(0.7, cam.targetScale * 0.8);
+        cam.isFitted = cam.targetScale <= 1.05;
+        clampPan();
+      };
+      document.getElementById('btn-fit').onclick = () => {
+        if (cam.isFitted && cam.readableScale > 1.08) {
+          cam.targetScale = Math.min(cam.readableScale, 1.9);
+          cam.isFitted = false;
+        } else {
+          cam.targetScale = 1;
+          cam.targetPanX = 0;
+          cam.targetPanY = 0;
+          cam.isFitted = true;
+        }
+      };
+      document.getElementById('btn-peek').onclick = (e) => {
+        state.peekMode = !state.peekMode;
+        e.currentTarget.classList.toggle('active', state.peekMode);
+        AudioFX.playClick();
+      };
+      document.getElementById('btn-hint').onclick = () => triggerHint();
+      document.getElementById('btn-restart').onclick = () => { AudioFX.playClick(); restartCurrent(); };
+
+      // Settings handlers
+      document.querySelectorAll('[data-set-theme]').forEach(b => b.onclick = () => { save.settings.theme = b.dataset.setTheme; persist(); applySettings(); AudioFX.playClick(); });
+      document.querySelectorAll('[data-set-colormode]').forEach(b => b.onclick = () => { save.settings.colorMode = b.dataset.setColormode; persist(); applySettings(); AudioFX.playClick(); });
+      document.querySelectorAll('[data-set-linestyle]').forEach(b => b.onclick = () => { save.settings.lineStyle = b.dataset.setLinestyle; persist(); applySettings(); AudioFX.playClick(); });
+      document.querySelectorAll('[data-set-speed]').forEach(b => b.onclick = () => { save.settings.speed = b.dataset.setSpeed; persist(); applySettings(); AudioFX.playClick(); });
+      document.getElementById('tog-dots').onclick = () => { save.settings.dots = !save.settings.dots; persist(); applySettings(); };
+      document.getElementById('tog-blocker').onclick = () => { save.settings.blockerFlash = !save.settings.blockerFlash; persist(); applySettings(); };
+      document.getElementById('tog-sound').onclick = () => { save.settings.sound = !save.settings.sound; persist(); applySettings(); if (save.settings.sound) AudioFX.playClick(); };
+      document.getElementById('tog-haptics').onclick = () => { save.settings.haptics = !save.settings.haptics; persist(); applySettings(); haptic(10); };
+
+      document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeModals());
+      document.querySelectorAll('.modal-backdrop').forEach(bg => {
+        bg.addEventListener('click', (e) => { if (e.target === bg && bg.id !== 'modal-result') closeModals(); });
+      });
+
+      // Boot
+      applySettings();
+      checkChallenges();
+      startCampaign(save.campaign.currentLevel || 1);
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
